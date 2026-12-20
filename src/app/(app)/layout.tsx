@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { getContext } from "@/lib/company";
+import { sair } from "@/app/entrar/actions";
 
 const groups = [
   { title: "Hoje", items: [{ href: "/painel", label: "Painel" }] },
@@ -20,7 +22,8 @@ const groups = [
   ]},
 ];
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const { company } = await getContext();
   return (
     <div className="flex min-h-screen">
       <aside className="hidden w-64 shrink-0 flex-col bg-ink p-5 text-white md:flex">
@@ -41,7 +44,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             </div>
           ))}
         </nav>
-        <Link href="/configuracoes" className="rounded-xl px-3 py-2 text-sm text-white/80 hover:bg-white/10">Configurações</Link>
+        <div className="mt-4 border-t border-white/10 pt-4">
+          <p className="truncate px-3 text-sm font-semibold">{company.name}</p>
+          <p className="px-3 text-xs text-white/50">NIF {company.nif}</p>
+          <form action={sair}>
+            <button className="mt-2 w-full rounded-xl px-3 py-2 text-left text-sm text-white/80 hover:bg-white/10">Sair</button>
+          </form>
+        </div>
       </aside>
       <main className="flex-1 bg-lavender/60 p-6 md:p-10">{children}</main>
     </div>
