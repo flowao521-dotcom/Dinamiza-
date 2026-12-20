@@ -1,0 +1,12 @@
+export const TIPO_LABEL: Record<string, string> = {
+  orcamento: "Orçamento", proforma: "Proforma", factura: "Factura", factura_recibo: "Factura-recibo",
+  nota_credito: "Nota de crédito", nota_debito: "Nota de débito", recibo: "Recibo", guia_remessa: "Guia de remessa",
+};
+export const TIPOS_NOVOS = ["proforma", "orcamento", "factura", "factura_recibo"];
+export const SEM_VALOR_FISCAL = ["proforma", "orcamento"];
+export const ESTADO: Record<string, { label: string; cls: string }> = {
+  rascunho: { label: "Rascunho", cls: "bg-lavender text-violet-900" },
+  emitido: { label: "Emitido", cls: "bg-green-50 text-paid" },
+  anulado: { label: "Anulado", cls: "bg-red-50 text-overdue" },
+};
+export const dataPt = (d: string) => d.split("-").reverse().join("/");

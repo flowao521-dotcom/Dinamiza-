@@ -1,3 +1,4 @@
+import Link from "next/link";
 const tarefas = [
   { titulo: "Configurar dados fiscais", detalhe: "Necessário antes de emitir a primeira factura.", cor: "bg-violet-500" },
   { titulo: "Facturas por emitir", detalhe: "Nenhum rascunho à espera.", cor: "bg-pending" },
@@ -13,9 +14,9 @@ export default function Painel() {
           <h1 className="text-3xl font-extrabold text-violet-900">O que fazer hoje</h1>
           <p className="mt-1 text-sm text-ink/70">Resumo das tarefas que precisam da sua atenção.</p>
         </div>
-        <button className="rounded-full bg-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-soft hover:bg-violet-900">
-          Nova factura
-        </button>
+        <Link href="/documentos/novo" className="rounded-full bg-violet-500 px-6 py-3 text-sm font-semibold text-white shadow-soft hover:bg-violet-900">
+          Novo documento
+        </Link>
       </header>
 
       <ul className="grid gap-4 md:grid-cols-2">

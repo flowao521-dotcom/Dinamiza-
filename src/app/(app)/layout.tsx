@@ -27,7 +27,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { company } = await getContext();
   return (
     <div className="flex min-h-screen">
-      <aside className="hidden w-64 shrink-0 flex-col bg-ink p-5 text-white md:flex">
+      <aside className="hidden print:!hidden w-64 shrink-0 flex-col bg-ink p-5 text-white md:flex">
         <div className="mb-8 flex items-center gap-3">
           <span className="grid size-9 place-items-center rounded-xl bg-violet-500 font-display font-extrabold">D</span>
           <span className="font-display text-lg font-bold">Dinamiza</span>
@@ -53,7 +53,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </form>
         </div>
       </aside>
-      <main className="flex-1 bg-lavender/60 p-6 md:p-10">{children}</main>
+      <main className="flex-1 bg-lavender/60 p-6 md:p-10 print:bg-white print:p-0">{children}</main>
     </div>
   );
 }
