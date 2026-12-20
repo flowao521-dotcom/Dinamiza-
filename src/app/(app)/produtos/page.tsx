@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getContext, kz } from "@/lib/company";
+import { SubmitButton } from "@/components/SubmitButton";
+import { ResetForm } from "@/components/ResetForm";
 import { Field } from "@/components/Field";
 import { input, btnPrimary, btnGhost, card } from "@/lib/ui";
 
@@ -50,7 +52,7 @@ export default async function Produtos({ searchParams }: { searchParams: Promise
       {erro && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-overdue">{erro}</p>}
 
       {podeEditar && (
-        <form action={criarProduto} className={`${card} grid gap-4 md:grid-cols-3`}>
+        <ResetForm action={criarProduto} className={`${card} grid gap-4 md:grid-cols-3`}>
           <h2 className="font-display text-lg font-bold md:col-span-3">Novo produto ou serviço</h2>
           <div className="md:col-span-2"><Field label="Nome"><input name="name" required className={input} /></Field></div>
           <Field label="Tipo">
@@ -63,8 +65,8 @@ export default async function Produtos({ searchParams }: { searchParams: Promise
           <Field label="Custo (Kz, opcional)"><input name="cost" inputMode="decimal" className={input} /></Field>
           <Field label="IVA (%)"><input name="tax_rate" inputMode="decimal" defaultValue="14" className={input} /></Field>
           <Field label="Código (opcional)"><input name="code" className={input} /></Field>
-          <div className="md:col-span-3"><button className={btnPrimary}>Guardar</button></div>
-        </form>
+          <div className="md:col-span-3"><SubmitButton className={btnPrimary} pendingText="A guardar…">Guardar</SubmitButton></div>
+        </ResetForm>
       )}
 
       <section className={`${card} !p-0 overflow-x-auto`}>
@@ -96,7 +98,7 @@ export default async function Produtos({ searchParams }: { searchParams: Promise
                       {podeEditar && (
                         <form action={apagarProduto}>
                           <input type="hidden" name="id" value={p.id} />
-                          <button className={btnGhost}>Apagar</button>
+                          <SubmitButton className={btnGhost} pendingText="A apagar…">Apagar</SubmitButton>
                         </form>
                       )}
                     </td>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { entrar, criarConta } from "./actions";
+import { SubmitButton } from "@/components/SubmitButton";
 import { Field } from "@/components/Field";
 import { input, btnPrimary } from "@/lib/ui";
 
@@ -38,7 +39,7 @@ export default async function Entrar({
           <Field label="Palavra-passe">
             <input name="password" type="password" required minLength={6} className={input} />
           </Field>
-          <button className={`${btnPrimary} w-full`}>{criar ? "Criar conta" : "Entrar"}</button>
+          <SubmitButton className={`${btnPrimary} w-full`} pendingText={criar ? "A criar conta…" : "A entrar…"}>{criar ? "Criar conta" : "Entrar"}</SubmitButton>
           <p className="text-center text-sm text-ink/70">
             {criar ? "Já tem conta? " : "Ainda não tem conta? "}
             <Link href={criar ? "/entrar" : "/entrar?modo=criar"} className="font-semibold text-violet-500 hover:underline">

@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
+import { SubmitButton } from "@/components/SubmitButton";
 import { Field } from "@/components/Field";
 import { input, btnPrimary, card } from "@/lib/ui";
 
@@ -28,7 +29,7 @@ export default async function NovaEmpresa({ searchParams }: { searchParams: Prom
         {erro && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-overdue">{erro}</p>}
         <Field label="Nome da empresa"><input name="name" required className={input} /></Field>
         <Field label="NIF"><input name="nif" required className={input} /></Field>
-        <button className={`${btnPrimary} w-full`}>Criar empresa</button>
+        <SubmitButton className={`${btnPrimary} w-full`} pendingText="A criar empresa…">Criar empresa</SubmitButton>
       </form>
     </main>
   );

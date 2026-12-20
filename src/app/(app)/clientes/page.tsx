@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getContext } from "@/lib/company";
+import { SubmitButton } from "@/components/SubmitButton";
+import { ResetForm } from "@/components/ResetForm";
 import { Field } from "@/components/Field";
 import { input, btnPrimary, btnGhost, card } from "@/lib/ui";
 
@@ -42,15 +44,15 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
       {erro && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-overdue">{erro}</p>}
 
       {podeEditar && (
-        <form action={criarCliente} className={`${card} grid gap-4 md:grid-cols-2`}>
+        <ResetForm action={criarCliente} className={`${card} grid gap-4 md:grid-cols-2`}>
           <h2 className="font-display text-lg font-bold md:col-span-2">Novo cliente</h2>
           <Field label="Nome"><input name="name" required className={input} /></Field>
           <Field label="NIF (deixe vazio para consumidor final)"><input name="nif" className={input} /></Field>
           <Field label="Telefone"><input name="phone" className={input} /></Field>
           <Field label="Email"><input name="email" type="email" className={input} /></Field>
           <div className="md:col-span-2"><Field label="Morada"><input name="address" className={input} /></Field></div>
-          <div className="md:col-span-2"><button className={btnPrimary}>Guardar cliente</button></div>
-        </form>
+          <div className="md:col-span-2"><SubmitButton className={btnPrimary} pendingText="A guardar…">Guardar cliente</SubmitButton></div>
+        </ResetForm>
       )}
 
       <section className={`${card} !p-0 overflow-hidden`}>
@@ -65,7 +67,7 @@ export default async function Clientes({ searchParams }: { searchParams: Promise
                 {podeEditar && !c.is_final_consumer && (
                   <form action={apagarCliente}>
                     <input type="hidden" name="id" value={c.id} />
-                    <button className={btnGhost}>Apagar</button>
+                    <SubmitButton className={btnGhost} pendingText="A apagar…">Apagar</SubmitButton>
                   </form>
                 )}
               </li>

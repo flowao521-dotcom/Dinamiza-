@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getContext } from "@/lib/company";
+import { SubmitButton } from "@/components/SubmitButton";
 import { sair } from "@/app/entrar/actions";
 
 const groups = [
@@ -48,7 +49,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <p className="truncate px-3 text-sm font-semibold">{company.name}</p>
           <p className="px-3 text-xs text-white/50">NIF {company.nif}</p>
           <form action={sair}>
-            <button className="mt-2 w-full rounded-xl px-3 py-2 text-left text-sm text-white/80 hover:bg-white/10">Sair</button>
+            <SubmitButton pendingText="A sair…" className="mt-2 w-full !justify-start rounded-xl px-3 py-2 text-sm text-white/80 hover:bg-white/10">Sair</SubmitButton>
           </form>
         </div>
       </aside>
