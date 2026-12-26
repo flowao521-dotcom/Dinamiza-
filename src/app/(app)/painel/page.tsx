@@ -6,6 +6,8 @@ export default async function Painel() {
   const { sb, company, role } = await getContext();
   const dia = hoje();
   const inicioMes = dia.slice(0, 8) + "01";
+  // Gera os rascunhos das avenças que já deviam existir
+  if (role !== "contabilista") await sb.rpc("run_recurring", { p_company_id: company.id });
 
   const [rasc, abertas, pags] = await Promise.all([
     sb.from("documents").select("id", { count: "exact", head: true }).eq("company_id", company.id).eq("status", "rascunho"),

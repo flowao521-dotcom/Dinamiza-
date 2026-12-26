@@ -17,3 +17,7 @@ export const METODOS: Record<string, string> = {
 export const TIPOS_COBRAVEIS = ["factura", "factura_recibo", "nota_debito"];
 export const hoje = () => new Date().toISOString().slice(0, 10);
 export const r2 = (n: number) => Math.round(n * 100) / 100;
+
+export const FREQUENCIAS: Record<string, string> = {
+  mensal: "Todos os meses", trimestral: "A cada 3 meses", semestral: "A cada 6 meses", anual: "Todos os anos",
+};
