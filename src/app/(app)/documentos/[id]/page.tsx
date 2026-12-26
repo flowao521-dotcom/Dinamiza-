@@ -59,9 +59,12 @@ export default async function Documento({
 
       <article className={`${card} space-y-8 print:border-0 print:shadow-none`}>
         <header className="flex flex-wrap items-start justify-between gap-4">
-          <div>
+          <div className="space-y-0.5">
+            {company.logo_url && <img src={company.logo_url} alt="" className="mb-2 h-14 w-auto max-w-48 object-contain" />}
             <p className="font-display text-xl font-extrabold">{company.name}</p>
             <p className="text-sm text-ink/70">NIF {company.nif}</p>
+            {(company.address || company.city) && <p className="text-sm text-ink/70">{[company.address, company.city].filter(Boolean).join(", ")}</p>}
+            {(company.phone || company.email) && <p className="text-sm text-ink/70">{[company.phone, company.email].filter(Boolean).join(" · ")}</p>}
           </div>
           <div className="text-right">
             <p className="font-display text-2xl font-extrabold text-violet-900">{TIPO_LABEL[d.type]}</p>
@@ -119,6 +122,8 @@ export default async function Documento({
         </dl>
 
         <footer className="space-y-1 border-t border-line pt-4 text-xs text-ink/60">
+          {company.iban && <p>Dados bancários: {[company.bank_name, `IBAN ${company.iban}`].filter(Boolean).join(" · ")}</p>}
+          {company.footer_note && <p className="whitespace-pre-line">{company.footer_note}</p>}
           {semFiscal ? (
             <p>Documento sem valor fiscal.</p>
           ) : (

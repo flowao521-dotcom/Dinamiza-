@@ -48,8 +48,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="mt-4 border-t border-white/10 pt-4">
           <p className="truncate px-3 text-sm font-semibold">{company.name}</p>
           <p className="px-3 text-xs text-white/50">NIF {company.nif}</p>
+          <Link href="/configuracoes" className="mt-2 block rounded-xl px-3 py-2 text-sm text-white/80 hover:bg-white/10">Configurações</Link>
           <form action={sair}>
-            <SubmitButton pendingText="A sair…" className="mt-2 w-full !justify-start rounded-xl px-3 py-2 text-sm text-white/80 hover:bg-white/10">Sair</SubmitButton>
+            <SubmitButton pendingText="A sair…" className="w-full !justify-start rounded-xl px-3 py-2 text-sm text-white/80 hover:bg-white/10">Sair</SubmitButton>
           </form>
         </div>
       </aside>

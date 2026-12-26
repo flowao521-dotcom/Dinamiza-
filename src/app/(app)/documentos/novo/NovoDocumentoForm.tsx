@@ -5,6 +5,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { Field } from "@/components/Field";
 import { TIPOS_NOVOS, TIPO_LABEL } from "@/lib/docs";
 import { input, btnPrimary, btnGhost, card } from "@/lib/ui";
+import { kz } from "@/lib/format";
 
 type Cliente = { id: string; name: string; nif: string; final: boolean };
 type Produto = { id: string; name: string; price: number; tax_rate: number };
@@ -12,7 +13,6 @@ type L = { key: number; product_id: string | null; description: string; quantity
 
 const n = (v: string) => { const x = parseFloat(v.replace(",", ".")); return Number.isFinite(x) ? x : 0; };
 const r2 = (x: number) => Math.round(x * 100) / 100;
-const kz = (x: number) => new Intl.NumberFormat("pt-PT", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(x) + " Kz";
 const hoje = () => new Date().toISOString().slice(0, 10);
 
 export function NovoDocumentoForm({ tipoInicial, clientes, produtos }: { tipoInicial: string; clientes: Cliente[]; produtos: Produto[] }) {

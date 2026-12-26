@@ -25,7 +25,7 @@ export default async function Painel() {
     { href: "/documentos", titulo: "Rascunhos por emitir", detalhe: nRasc ? `${nRasc} documento(s) à espera de emissão.` : "Nenhum rascunho à espera.", cor: "bg-pending" },
     { href: "/a-receber?f=vencidas", titulo: "Facturas vencidas", detalhe: vencidas.length ? `${vencidas.length} em atraso, ${kz(valorVencido)} por receber.` : "Nenhuma factura em atraso.", cor: "bg-overdue" },
     { href: "/caixa", titulo: "IVA a entregar este mês", detalhe: `${kz(ivaMes)} de IVA sobre o dinheiro já recebido.`, cor: "bg-paid" },
-    { href: "/configuracoes", titulo: "Dados fiscais", detalhe: "Necessários antes de emitir facturas com validade fiscal.", cor: "bg-violet-500" },
+    { href: "/configuracoes", titulo: "Dados fiscais", detalhe: company.fiscal_configured ? "Dados da empresa preenchidos." : "Complete a morada e a cidade da empresa.", cor: company.fiscal_configured ? "bg-paid" : "bg-violet-500" },
   ];
 
   return (
