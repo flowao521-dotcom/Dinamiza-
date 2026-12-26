@@ -10,3 +10,10 @@ export const ESTADO: Record<string, { label: string; cls: string }> = {
   anulado: { label: "Anulado", cls: "bg-red-50 text-overdue" },
 };
 export const dataPt = (d: string) => d.split("-").reverse().join("/");
+
+export const METODOS: Record<string, string> = {
+  numerario: "Numerário", transferencia: "Transferência", multicaixa: "Multicaixa", referencia: "Referência de pagamento",
+};
+export const TIPOS_COBRAVEIS = ["factura", "factura_recibo", "nota_debito"];
+export const hoje = () => new Date().toISOString().slice(0, 10);
+export const r2 = (n: number) => Math.round(n * 100) / 100;

@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getContext, kz } from "@/lib/company";
-import { TIPO_LABEL, ESTADO, SEM_VALOR_FISCAL, dataPt } from "@/lib/docs";
-import { emitirDocumento, apagarRascunho } from "../actions";
+import { TIPO_LABEL, ESTADO, SEM_VALOR_FISCAL, METODOS, TIPOS_COBRAVEIS, dataPt, hoje, r2 } from "@/lib/docs";
+import { Field } from "@/components/Field";
+import { emitirDocumento, apagarRascunho, registarPagamento } from "../actions";
 import { SubmitButton } from "@/components/SubmitButton";
 import { PrintButton } from "@/components/PrintButton";
-import { btnPrimary, btnGhost, card } from "@/lib/ui";
+import { input, btnPrimary, btnGhost, card } from "@/lib/ui";
 
 type Linha = { id: string; position: number; description: string; quantity: number; unit_price: number; discount_pct: number; tax_rate: number; line_net: number; line_tax: number };
+type Pag = { id: string; amount: number; method: string; paid_at: string };
 type Cli = { name: string; nif: string; address: string | null; phone: string | null; email: string | null };
 
 export default async function Documento({
@@ -27,6 +29,11 @@ export default async function Documento({
   const rascunho = d.status === "rascunho";
   const podeEditar = role !== "contabilista";
   const semFiscal = SEM_VALOR_FISCAL.includes(d.type);
+  const pagavel = TIPOS_COBRAVEIS.includes(d.type) && d.status === "emitido";
+  const total = Number(d.total), pago = Number(d.amount_paid), falta = r2(total - pago);
+  const pagamentos: Pag[] = pagavel
+    ? ((await sb.from("payments").select("id, amount, method, paid_at").eq("document_id", d.id).order("paid_at")).data ?? [])
+    : [];
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -122,6 +129,41 @@ export default async function Documento({
           {d.hash && <p>Controlo: {d.hash.slice(0, 4)}-{d.hash.slice(10, 14)}-{d.hash.slice(20, 24)}</p>}
         </footer>
       </article>
+
+      {pagavel && (
+        <section className={`${card} space-y-4 print:hidden`}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-display text-lg font-bold">Pagamentos</h2>
+            <span className={`rounded-full px-3 py-1 text-xs font-semibold ${falta <= 0 ? "bg-green-50 text-paid" : pago > 0 ? "bg-amber-50 text-pending" : "bg-lavender text-violet-900"}`}>
+              {falta <= 0 ? "Pago" : pago > 0 ? "Pago em parte" : "Por pagar"}
+            </span>
+          </div>
+          <p className="text-sm text-ink/70">Recebido {kz(pago)} de {kz(total)}. Falta {kz(falta)}.</p>
+          {pagamentos.length > 0 && (
+            <ul className="divide-y divide-line rounded-2xl border border-line text-sm">
+              {pagamentos.map((p) => (
+                <li key={p.id} className="flex justify-between gap-3 px-4 py-3">
+                  <span>{dataPt(p.paid_at)} · {METODOS[p.method] ?? p.method}</span>
+                  <span className="font-semibold">{kz(Number(p.amount))}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {falta > 0 && podeEditar && (
+            <form action={registarPagamento} className="grid items-end gap-3 md:grid-cols-4">
+              <input type="hidden" name="id" value={d.id} />
+              <Field label="Valor (Kz)"><input name="amount" inputMode="decimal" defaultValue={String(falta)} required className={input} /></Field>
+              <Field label="Método">
+                <select name="method" className={input} defaultValue="transferencia">
+                  {Object.entries(METODOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
+                </select>
+              </Field>
+              <Field label="Data"><input name="date" type="date" defaultValue={hoje()} required className={input} /></Field>
+              <SubmitButton className={btnPrimary} pendingText="A registar…">Registar pagamento</SubmitButton>
+            </form>
+          )}
+        </section>
+      )}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { getContext } from "@/lib/company";
-import { TIPOS_NOVOS } from "@/lib/docs";
+import { TIPOS_NOVOS, METODOS } from "@/lib/docs";
 
 export type LinhaDoc = {
   product_id: string | null; description: string; quantity: number;
@@ -66,4 +66,19 @@ export async function apagarRascunho(fd: FormData) {
   const { error } = await sb.from("documents").delete().eq("id", id).eq("status", "rascunho");
   if (error) redirect(`/documentos/${id}?erro=${encodeURIComponent("Não foi possível apagar o rascunho.")}`);
   redirect("/documentos");
+}
+
+export async function registarPagamento(fd: FormData) {
+  const { sb } = await getContext();
+  const id = String(fd.get("id"));
+  const erro = (m: string) => redirect(`/documentos/${id}?erro=${encodeURIComponent(m)}`);
+  const amount = parseFloat(String(fd.get("amount")).replace(",", "."));
+  const method = String(fd.get("method"));
+  if (!Number.isFinite(amount) || amount <= 0) erro("Indique um valor válido.");
+  if (!(method in METODOS)) erro("Escolha um método de pagamento.");
+  const { error } = await sb.rpc("register_payment", {
+    p_document_id: id, p_amount: amount, p_method: method, p_date: String(fd.get("date")),
+  });
+  if (error) erro(error.message);
+  redirect(`/documentos/${id}`);
 }
