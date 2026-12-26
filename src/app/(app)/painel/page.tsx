@@ -9,10 +9,11 @@ export default async function Painel() {
   // Gera os rascunhos das avenças que já deviam existir
   if (role !== "contabilista") await sb.rpc("run_recurring", { p_company_id: company.id });
 
-  const [rasc, abertas, pags] = await Promise.all([
+  const [rasc, abertas, pags, pedidos] = await Promise.all([
     sb.from("documents").select("id", { count: "exact", head: true }).eq("company_id", company.id).eq("status", "rascunho"),
     sb.from("documents").select("total, amount_paid, due_date").eq("company_id", company.id).eq("status", "emitido").in("type", TIPOS_COBRAVEIS),
     sb.from("payments").select("amount, documents(total, tax_total)").eq("company_id", company.id).gte("paid_at", inicioMes),
+    sb.from("accountant_requests").select("id", { count: "exact", head: true }).eq("company_id", company.id).eq("status", role === "contabilista" ? "respondido" : "aberto"),
   ]);
 
   const vencidas = (abertas.data ?? []).filter((d) => d.due_date && d.due_date < dia && Number(d.total) > Number(d.amount_paid));
@@ -29,6 +30,13 @@ export default async function Painel() {
     { href: "/caixa", titulo: "IVA a entregar este mês", detalhe: `${kz(ivaMes)} de IVA sobre o dinheiro já recebido.`, cor: "bg-paid" },
     { href: "/configuracoes", titulo: "Dados fiscais", detalhe: company.fiscal_configured ? "Dados da empresa preenchidos." : "Complete a morada e a cidade da empresa.", cor: company.fiscal_configured ? "bg-paid" : "bg-violet-500" },
   ];
+  const nPed = pedidos.count ?? 0;
+  if (nPed > 0) {
+    tarefas.push({
+      href: "/contabilista", titulo: "Pedidos do contabilista", cor: "bg-violet-500",
+      detalhe: role === "contabilista" ? `${nPed} pedido(s) respondido(s) para rever.` : `${nPed} pedido(s) à espera da sua resposta.`,
+    });
+  }
 
   return (
     <div className="mx-auto max-w-5xl">

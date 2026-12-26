@@ -15,6 +15,7 @@ export async function entrar(fd: FormData) {
     email: String(fd.get("email")), password: String(fd.get("password")),
   });
   if (error) redirect(`/entrar?erro=${encodeURIComponent(msg(error.message))}`);
+  await sb.rpc("accept_invites");
   redirect("/painel");
 }
 
@@ -26,6 +27,7 @@ export async function criarConta(fd: FormData) {
   });
   if (error) redirect(`/entrar?modo=criar&erro=${encodeURIComponent(msg(error.message))}`);
   if (!data.session) redirect("/entrar?aviso=Conta criada. Confirme o email que enviámos e depois entre.");
+  await sb.rpc("accept_invites");
   redirect("/painel");
 }
 

@@ -1,7 +1,10 @@
 "use server";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getContext } from "@/lib/company";
-import { TIPOS_NOVOS, METODOS } from "@/lib/docs";
+import { TIPOS_NOVOS, METODOS, TIPO_LABEL } from "@/lib/docs";
+import { normalizarTelefone } from "@/lib/telefone";
+import { kz } from "@/lib/format";
 
 export type LinhaDoc = {
   product_id: string | null; description: string; quantity: number;
@@ -81,4 +84,25 @@ export async function registarPagamento(fd: FormData) {
   });
   if (error) erro(error.message);
   redirect(`/documentos/${id}`);
+}
+
+// Cria (ou reutiliza) o link público do documento e devolve o endereço do WhatsApp com a mensagem pronta.
+export async function criarLinkWhatsApp(id: string, telefone: string): Promise<{ erro: string } | { url: string }> {
+  const { sb, company, role } = await getContext();
+  if (role === "contabilista") return { erro: "O seu perfil só permite consultar." };
+  const { data: d } = await sb.from("documents")
+    .select("type, full_number, total, status, customers(name)").eq("id", id).eq("company_id", company.id).maybeSingle();
+  if (!d) return { erro: "Documento não encontrado." };
+  if (d.status !== "emitido") return { erro: "Emita o documento antes de o enviar." };
+  const numero = normalizarTelefone(telefone);
+  if (!numero) return { erro: "Número inválido. Use o formato 9XX XXX XXX." };
+
+  const { data: token, error } = await sb.rpc("share_document", { p_document_id: id });
+  if (error || !token) return { erro: error?.message ?? "Não foi possível criar a ligação." };
+
+  const h = await headers();
+  const origem = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
+  const nome = (d.customers as unknown as { name: string } | null)?.name ?? "";
+  const texto = `Olá ${nome}, segue o documento ${TIPO_LABEL[d.type]} ${d.full_number} da ${company.name}, no valor de ${kz(Number(d.total))}:\n${origem}/d/${token}`;
+  return { url: `https://wa.me/${numero}?text=${encodeURIComponent(texto)}` };
 }

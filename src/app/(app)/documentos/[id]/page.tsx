@@ -6,6 +6,7 @@ import { Field } from "@/components/Field";
 import { emitirDocumento, apagarRascunho, registarPagamento } from "../actions";
 import { SubmitButton } from "@/components/SubmitButton";
 import { PrintButton } from "@/components/PrintButton";
+import { EnviarWhatsApp } from "./EnviarWhatsApp";
 import { input, btnPrimary, btnGhost, card } from "@/lib/ui";
 
 type Linha = { id: string; position: number; description: string; quantity: number; unit_price: number; discount_pct: number; tax_rate: number; line_net: number; line_tax: number };
@@ -41,6 +42,7 @@ export default async function Documento({
         <Link href="/documentos" className="text-sm font-semibold text-violet-500 hover:underline">Voltar aos documentos</Link>
         <div className="flex flex-wrap gap-2">
           <PrintButton className={btnGhost} />
+          <a href={`/documentos/${d.id}/pdf?download=1`} className={btnGhost}>Descarregar PDF</a>
           {rascunho && podeEditar && (
             <>
               <form action={apagarRascunho}>
@@ -134,6 +136,14 @@ export default async function Documento({
           {d.hash && <p>Controlo: {d.hash.slice(0, 4)}-{d.hash.slice(10, 14)}-{d.hash.slice(20, 24)}</p>}
         </footer>
       </article>
+
+
+      {d.status === "emitido" && podeEditar && (
+        <section className={`${card} space-y-3 print:hidden`}>
+          <h2 className="font-display text-lg font-bold">Enviar ao cliente</h2>
+          <EnviarWhatsApp id={d.id} telefone={cli.phone ?? ""} />
+        </section>
+      )}
 
       {pagavel && (
         <section className={`${card} space-y-4 print:hidden`}>

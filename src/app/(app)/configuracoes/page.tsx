@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getContext } from "@/lib/company";
@@ -60,6 +61,27 @@ async function removerLogo() {
   volta("ok", "Logótipo removido.");
 }
 
+
+async function convidarContabilista(fd: FormData) {
+  "use server";
+  const { sb, company, role } = await getContext();
+  if (!ADMIN.includes(role)) volta("erro", "Só administradores podem convidar o contabilista.");
+  const { error } = await sb.rpc("invite_accountant", { p_company_id: company.id, p_email: String(fd.get("email") ?? "") });
+  if (error) volta("erro", error.message);
+  revalidatePath("/configuracoes");
+  volta("ok", "Convite guardado. Peça ao contabilista para criar conta com esse email.");
+}
+
+async function removerContabilista() {
+  "use server";
+  const { sb, company, role } = await getContext();
+  if (!ADMIN.includes(role)) volta("erro", "Só administradores podem remover o contabilista.");
+  const { error } = await sb.rpc("revoke_accountant", { p_company_id: company.id });
+  if (error) volta("erro", error.message);
+  revalidatePath("/configuracoes");
+  volta("ok", "Contabilista removido.");
+}
+
 export default async function Configuracoes({ searchParams }: { searchParams: Promise<{ erro?: string; ok?: string }> }) {
   const { sb, company, role } = await getContext();
   const { erro, ok } = await searchParams;
@@ -67,6 +89,15 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
   const { count } = await sb.from("documents").select("id", { count: "exact", head: true })
     .eq("company_id", company.id).neq("status", "rascunho");
   const nifBloqueado = !admin || !!count;
+
+  const { data: convite } = admin
+    ? await sb.from("company_invites").select("email, accepted_at").eq("company_id", company.id).maybeSingle()
+    : { data: null };
+  const h = await headers();
+  const origem = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
+  const mensagem = convite
+    ? `Olá! Convidei-o como contabilista da ${company.name} no Dinamiza. Crie uma conta com este email (${convite.email}) em ${origem}/entrar?modo=criar e depois entre para ver os documentos.`
+    : "";
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
@@ -98,6 +129,38 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
           )}
         </div>
       </section>
+
+
+      {admin && (
+        <section className={`${card} space-y-4`}>
+          <div>
+            <h2 className="font-display text-lg font-bold">Contabilista externo</h2>
+            <p className="text-sm text-ink/70">Acesso só de leitura às finanças e aos pedidos de documentos. Cada empresa pode ter apenas um.</p>
+          </div>
+          {convite && (
+            <div className="rounded-2xl border border-line p-4 text-sm">
+              <p className="font-semibold">{convite.email}</p>
+              <p className="text-ink/60">{convite.accepted_at ? "Já tem acesso." : "Convite pendente: ainda não criou conta ou não entrou."}</p>
+              {!convite.accepted_at && (
+                <p className="mt-2">
+                  <a href={`https://wa.me/?text=${encodeURIComponent(mensagem)}`} target="_blank" rel="noopener" className="font-semibold text-violet-500 hover:underline">
+                    Enviar instruções por WhatsApp
+                  </a>
+                </p>
+              )}
+            </div>
+          )}
+          <form action={convidarContabilista} className="flex flex-wrap items-end gap-3">
+            <div className="min-w-60 flex-1"><Field label={convite ? "Trocar de contabilista (email)" : "Email do contabilista"}>
+              <input name="email" type="email" required className={input} placeholder="contabilista@exemplo.com" />
+            </Field></div>
+            <SubmitButton className={btnPrimary} pendingText="A guardar…">{convite ? "Substituir" : "Convidar"}</SubmitButton>
+          </form>
+          {convite && (
+            <form action={removerContabilista}><SubmitButton className={btnGhost} pendingText="A remover…">Remover contabilista</SubmitButton></form>
+          )}
+        </section>
+      )}
 
       <form action={guardar} className="space-y-8">
         <fieldset disabled={!admin} className={`${card} grid gap-4 md:grid-cols-2`}>

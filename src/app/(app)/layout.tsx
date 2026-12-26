@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { getContext } from "@/lib/company";
 import { SubmitButton } from "@/components/SubmitButton";
 import { sair } from "@/app/entrar/actions";
@@ -24,7 +26,14 @@ const groups = [
 ];
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const { company } = await getContext();
+  const { company, role, empresas } = await getContext();
+
+  async function mudarEmpresa(fd: FormData) {
+    "use server";
+    (await cookies()).set("dz_company", String(fd.get("id")), { path: "/", httpOnly: true, sameSite: "lax", secure: true, maxAge: 31536000 });
+    redirect("/painel");
+  }
+  const PERFIL: Record<string, string> = { proprietario: "Proprietário", administrador: "Administrador", vendedor: "Vendedor", contabilista: "Contabilista" };
   return (
     <div className="flex min-h-screen">
       <aside className="hidden print:!hidden w-64 shrink-0 flex-col bg-ink p-5 text-white md:flex">
@@ -47,7 +56,20 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </nav>
         <div className="mt-4 border-t border-white/10 pt-4">
           <p className="truncate px-3 text-sm font-semibold">{company.name}</p>
-          <p className="px-3 text-xs text-white/50">NIF {company.nif}</p>
+          <p className="px-3 text-xs text-white/50">NIF {company.nif} · {PERFIL[role]}</p>
+          {empresas.length > 1 && (
+            <details className="mt-2 px-1">
+              <summary className="cursor-pointer rounded-xl px-2 py-2 text-sm text-white/80 hover:bg-white/10">Mudar de empresa</summary>
+              <div className="mt-1 space-y-1">
+                {empresas.filter((e) => e.company.id !== company.id).map((e) => (
+                  <form key={e.company.id} action={mudarEmpresa}>
+                    <input type="hidden" name="id" value={e.company.id} />
+                    <button className="w-full truncate rounded-xl px-2 py-2 text-left text-sm text-white/80 hover:bg-white/10">{e.company.name}</button>
+                  </form>
+                ))}
+              </div>
+            </details>
+          )}
           <Link href="/configuracoes" className="mt-2 block rounded-xl px-3 py-2 text-sm text-white/80 hover:bg-white/10">Configurações</Link>
           <form action={sair}>
             <SubmitButton pendingText="A sair…" className="w-full !justify-start rounded-xl px-3 py-2 text-sm text-white/80 hover:bg-white/10">Sair</SubmitButton>

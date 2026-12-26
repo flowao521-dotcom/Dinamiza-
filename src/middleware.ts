@@ -4,6 +4,7 @@ type CookieList = { name: string; value: string; options: CookieOptions }[];
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function middleware(req: NextRequest) {
+  if (req.nextUrl.pathname.startsWith("/d/")) return NextResponse.next(); // documentos partilhados: públicos
   let res = NextResponse.next({ request: req });
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

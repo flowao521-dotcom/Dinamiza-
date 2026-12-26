@@ -21,3 +21,9 @@ export const r2 = (n: number) => Math.round(n * 100) / 100;
 export const FREQUENCIAS: Record<string, string> = {
   mensal: "Todos os meses", trimestral: "A cada 3 meses", semestral: "A cada 6 meses", anual: "Todos os anos",
 };
+
+export const ESTADO_PEDIDO: Record<string, { nome: string; cls: string }> = {
+  aberto: { nome: "Aberto", cls: "bg-amber-50 text-pending" },
+  respondido: { nome: "Respondido", cls: "bg-green-50 text-paid" },
+  fechado: { nome: "Fechado", cls: "bg-lavender text-violet-900" },
+};
