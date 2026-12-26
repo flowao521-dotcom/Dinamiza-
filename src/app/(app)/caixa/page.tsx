@@ -105,7 +105,7 @@ export default async function Caixa({ searchParams }: { searchParams: Promise<{ 
                     {m.direction === "entrada" ? "+" : "−"}{kz(Number(m.amount))}
                   </td>
                   <td className="px-6 py-4 text-right">
-                    {podeEditar && !m.document_id && (
+                    {podeEditar && !m.document_id && !m.payable_id && (
                       <form action={apagarMovimento}>
                         <input type="hidden" name="id" value={m.id} />
                         <SubmitButton className={btnGhost} pendingText="A apagar…">Apagar</SubmitButton>
