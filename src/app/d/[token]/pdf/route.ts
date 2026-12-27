@@ -9,7 +9,13 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
   const { data } = await supabaseAnon().rpc("get_shared_document", { p_token: token });
   if (!data) return new Response("Ligação inválida ou removida.", { status: 404 });
   const d = data as PdfData;
-  const pdf = await gerarPdf(d);
+  let pdf: Buffer;
+  try {
+    pdf = await gerarPdf(d);
+  } catch (e) {
+    console.error("Falha ao gerar o PDF:", e);
+    return new Response("Não foi possível gerar o PDF neste momento.", { status: 500 });
+  }
   const nome = `${d.document.full_number ?? "documento"}`.replace(/[^\w-]+/g, "-") + ".pdf";
   return new Response(new Uint8Array(pdf), {
     headers: {

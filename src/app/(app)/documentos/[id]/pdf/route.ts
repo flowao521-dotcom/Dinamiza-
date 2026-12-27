@@ -11,7 +11,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (error || !data) return new Response("Documento não encontrado.", { status: 404 });
 
   const d = data as PdfData;
-  const pdf = await gerarPdf(d);
+  let pdf: Buffer;
+  try {
+    pdf = await gerarPdf(d);
+  } catch (e) {
+    console.error("Falha ao gerar o PDF:", e);
+    return new Response("Não foi possível gerar o PDF neste momento.", { status: 500 });
+  }
   const nome = `${d.document.full_number ?? "rascunho"}`.replace(/[^\w-]+/g, "-") + ".pdf";
   const descarregar = new URL(req.url).searchParams.get("download") === "1";
   return new Response(new Uint8Array(pdf), {
