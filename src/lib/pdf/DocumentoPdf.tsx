@@ -66,6 +66,13 @@ export function DocumentoPdf({ data: d, logo }: { data: PdfData; logo: { data: B
           </View>
         </View>
 
+        {doc.type === "nota_credito" && (doc.related_number || doc.reason) && (
+          <View style={{ marginBottom: 14 }}>
+            {doc.related_number && <Text><Text style={s.cinza}>Documento de origem: </Text>{doc.related_number}</Text>}
+            {doc.reason && <Text><Text style={s.cinza}>Motivo: </Text>{doc.reason}</Text>}
+          </View>
+        )}
+
         <View style={s.cab}>
           <Text style={s.cDesc}>Descrição</Text><Text style={s.cQtd}>Qtd.</Text><Text style={s.cPreco}>Preço</Text>
           <Text style={s.cDescP}>Desc.</Text><Text style={s.cIva}>IVA</Text><Text style={s.cTotal}>Total</Text>
@@ -87,6 +94,9 @@ export function DocumentoPdf({ data: d, logo }: { data: PdfData; logo: { data: B
           <View style={s.totalFinal}><Text>Total</Text><Text>{kz(doc.total)}</Text></View>
           {Number(doc.amount_paid) > 0 && (
             <View style={s.totalLinha}><Text style={s.cinza}>Pago</Text><Text>{kz(doc.amount_paid)}</Text></View>
+          )}
+          {Number(doc.credited ?? 0) > 0 && (
+            <View style={s.totalLinha}><Text style={s.cinza}>Creditado</Text><Text>{kz(Number(doc.credited))}</Text></View>
           )}
         </View>
 

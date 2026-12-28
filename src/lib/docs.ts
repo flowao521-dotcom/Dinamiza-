@@ -27,3 +27,7 @@ export const ESTADO_PEDIDO: Record<string, { nome: string; cls: string }> = {
   respondido: { nome: "Respondido", cls: "bg-green-50 text-paid" },
   fechado: { nome: "Fechado", cls: "bg-lavender text-violet-900" },
 };
+
+// O que falta receber: total menos o pago e menos o creditado por notas de crédito.
+export const calcFalta = (total: number, pago: number, creditado: number) =>
+  Math.max(Math.round((total - pago - creditado) * 100) / 100, 0);

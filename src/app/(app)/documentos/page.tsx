@@ -27,7 +27,7 @@ export default async function Documentos({ searchParams }: { searchParams: Promi
 
       <nav className="flex flex-wrap gap-2" aria-label="Filtrar por tipo">
         <Link href="/documentos" className={chip(!tipo)}>Todos</Link>
-        {["proforma", "orcamento", "factura", "factura_recibo"].map((t) => (
+        {["proforma", "orcamento", "factura", "factura_recibo", "nota_credito"].map((t) => (
           <Link key={t} href={`/documentos?tipo=${t}`} className={chip(tipo === t)}>{TIPO_LABEL[t]}</Link>
         ))}
       </nav>

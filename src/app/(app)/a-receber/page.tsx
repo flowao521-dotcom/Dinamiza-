@@ -7,13 +7,13 @@ export default async function AReceber({ searchParams }: { searchParams: Promise
   const { sb, company } = await getContext();
   const { f } = await searchParams;
   const { data } = await sb.from("documents")
-    .select("id, type, full_number, issue_date, due_date, total, amount_paid, customers(name)")
+    .select("id, type, full_number, issue_date, due_date, total, amount_paid, credited, customers(name)")
     .eq("company_id", company.id).eq("status", "emitido").in("type", TIPOS_COBRAVEIS)
     .order("due_date", { ascending: true, nullsFirst: false });
 
   const dia = hoje();
   const todas = (data ?? [])
-    .map((d) => ({ ...d, falta: r2(Number(d.total) - Number(d.amount_paid)), cli: (d.customers as unknown as { name: string } | null)?.name ?? "" }))
+    .map((d) => ({ ...d, falta: r2(Number(d.total) - Number(d.amount_paid) - Number(d.credited ?? 0)), cli: (d.customers as unknown as { name: string } | null)?.name ?? "" }))
     .filter((d) => d.falta > 0);
   const vencida = (d: (typeof todas)[number]) => !!d.due_date && d.due_date < dia;
   const parcial = (d: (typeof todas)[number]) => Number(d.amount_paid) > 0;

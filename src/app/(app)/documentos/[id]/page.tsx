@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getContext, kz } from "@/lib/company";
-import { TIPO_LABEL, ESTADO, SEM_VALOR_FISCAL, METODOS, TIPOS_COBRAVEIS, dataPt, hoje, r2 } from "@/lib/docs";
+import { TIPO_LABEL, ESTADO, SEM_VALOR_FISCAL, METODOS, TIPOS_COBRAVEIS, dataPt, hoje, r2, calcFalta } from "@/lib/docs";
 import { Field } from "@/components/Field";
 import { emitirDocumento, apagarRascunho, registarPagamento } from "../actions";
 import { SubmitButton } from "@/components/SubmitButton";
 import { PrintButton } from "@/components/PrintButton";
 import { EnviarWhatsApp } from "./EnviarWhatsApp";
+import { EnviarEmail } from "./EnviarEmail";
 import { input, btnPrimary, btnGhost, card } from "@/lib/ui";
 
 type Linha = { id: string; position: number; description: string; quantity: number; unit_price: number; discount_pct: number; tax_rate: number; line_net: number; line_tax: number };
@@ -31,7 +32,16 @@ export default async function Documento({
   const podeEditar = role !== "contabilista";
   const semFiscal = SEM_VALOR_FISCAL.includes(d.type);
   const pagavel = TIPOS_COBRAVEIS.includes(d.type) && d.status === "emitido";
-  const total = Number(d.total), pago = Number(d.amount_paid), falta = r2(total - pago);
+  const total = Number(d.total), pago = Number(d.amount_paid), creditado = Number(d.credited ?? 0);
+  const falta = calcFalta(total, pago, creditado);
+  const reembolso = r2(pago + creditado - total);   // dinheiro a devolver ao cliente, se já pagou e foi creditado
+  const totalmenteCreditada = creditado > 0 && creditado >= total - 0.05;
+  const podeCreditar = d.status === "emitido" && podeEditar && ["factura", "factura_recibo"].includes(d.type) && !totalmenteCreditada;
+  const { data: notas } = d.type === "nota_credito" ? { data: [] } : await sb.from("documents")
+    .select("id, full_number, status, total").eq("related_document_id", d.id).order("created_at");
+  const { data: origem } = d.related_document_id
+    ? await sb.from("documents").select("id, full_number").eq("id", d.related_document_id).maybeSingle()
+    : { data: null };
   const pagamentos: Pag[] = pagavel
     ? ((await sb.from("payments").select("id, amount, method, paid_at").eq("document_id", d.id).order("paid_at")).data ?? [])
     : [];
@@ -43,6 +53,8 @@ export default async function Documento({
         <div className="flex flex-wrap gap-2">
           <PrintButton className={btnGhost} />
           <a href={`/documentos/${d.id}/pdf?download=1`} className={btnGhost}>Descarregar PDF</a>
+          {rascunho && podeEditar && d.type !== "nota_credito" && <Link href={`/documentos/${d.id}/editar`} className={btnGhost}>Editar</Link>}
+          {podeCreditar && <Link href={`/documentos/${d.id}/nota-credito`} className={btnGhost}>Criar nota de crédito</Link>}
           {rascunho && podeEditar && (
             <>
               <form action={apagarRascunho}>
@@ -90,6 +102,13 @@ export default async function Documento({
           </div>
         </section>
 
+        {d.type === "nota_credito" && (
+          <section className="space-y-1 text-sm">
+            {origem && <p><span className="text-ink/60">Documento de origem: </span><Link href={`/documentos/${origem.id}`} className="font-semibold text-violet-900 hover:underline print:no-underline">{origem.full_number}</Link></p>}
+            {d.reason && <p><span className="text-ink/60">Motivo: </span>{d.reason}</p>}
+          </section>
+        )}
+
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-sm">
             <thead>
@@ -121,6 +140,7 @@ export default async function Documento({
           <div className="flex justify-between"><dt className="text-ink/70">Subtotal</dt><dd>{kz(Number(d.subtotal))}</dd></div>
           <div className="flex justify-between"><dt className="text-ink/70">IVA</dt><dd>{kz(Number(d.tax_total))}</dd></div>
           <div className="flex justify-between border-t border-line pt-2 font-display text-xl font-extrabold"><dt>Total</dt><dd>{kz(Number(d.total))}</dd></div>
+          {creditado > 0 && <div className="flex justify-between"><dt className="text-ink/70">Creditado</dt><dd>{kz(creditado)}</dd></div>}
         </dl>
 
         <footer className="space-y-1 border-t border-line pt-4 text-xs text-ink/60">
@@ -138,10 +158,31 @@ export default async function Documento({
       </article>
 
 
+      {(notas ?? []).length > 0 && (
+        <section className={`${card} space-y-3 print:hidden`}>
+          <h2 className="font-display text-lg font-bold">Notas de crédito</h2>
+          <ul className="divide-y divide-line rounded-2xl border border-line text-sm">
+            {(notas ?? []).map((n) => (
+              <li key={n.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                <Link href={`/documentos/${n.id}`} className="font-semibold text-violet-900 hover:underline">{n.full_number ?? "Rascunho"}</Link>
+                <span>{kz(Number(n.total))} · {n.status === "rascunho" ? "Rascunho" : "Emitida"}</span>
+              </li>
+            ))}
+          </ul>
+          {reembolso > 0.005 && (
+            <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-pending">
+              O cliente já pagou mais do que o valor que ficou em dívida. Tem {kz(reembolso)} a devolver. Registe a devolução em Fluxo de caixa, como saída.
+            </p>
+          )}
+        </section>
+      )}
+
       {d.status === "emitido" && podeEditar && (
         <section className={`${card} space-y-3 print:hidden`}>
           <h2 className="font-display text-lg font-bold">Enviar ao cliente</h2>
           <EnviarWhatsApp id={d.id} telefone={cli.phone ?? ""} />
+          <hr className="border-line" />
+          <EnviarEmail id={d.id} email={cli.email ?? ""} />
         </section>
       )}
 
@@ -150,10 +191,10 @@ export default async function Documento({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-display text-lg font-bold">Pagamentos</h2>
             <span className={`rounded-full px-3 py-1 text-xs font-semibold ${falta <= 0 ? "bg-green-50 text-paid" : pago > 0 ? "bg-amber-50 text-pending" : "bg-lavender text-violet-900"}`}>
-              {falta <= 0 ? "Pago" : pago > 0 ? "Pago em parte" : "Por pagar"}
+              {totalmenteCreditada ? "Creditada" : falta <= 0 ? "Pago" : pago > 0 ? "Pago em parte" : "Por pagar"}
             </span>
           </div>
-          <p className="text-sm text-ink/70">Recebido {kz(pago)} de {kz(total)}. Falta {kz(falta)}.</p>
+          <p className="text-sm text-ink/70">Recebido {kz(pago)} de {kz(total)}{creditado > 0 ? `, creditado ${kz(creditado)}` : ""}. Falta {kz(falta)}.</p>
           {pagamentos.length > 0 && (
             <ul className="divide-y divide-line rounded-2xl border border-line text-sm">
               {pagamentos.map((p) => (

@@ -2,6 +2,7 @@ export type PdfData = {
   document: {
     status: string; type: string; full_number: string | null; issue_date: string; due_date: string | null;
     reference: string | null; subtotal: number; tax_total: number; total: number; amount_paid: number; hash: string | null;
+    credited?: number; reason?: string | null; related_number?: string | null;
   };
   customer: { name: string; nif: string; address: string | null; phone: string | null; email: string | null };
   company: {

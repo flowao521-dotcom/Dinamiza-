@@ -9,6 +9,7 @@ const MESES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "O
 const ESTADOS: Record<string, { nome: string; cor: string }> = {
   paga: { nome: "Pagas", cor: "bg-paid" }, parcial: { nome: "Pagas em parte", cor: "bg-pending" },
   pendente: { nome: "Por pagar", cor: "bg-violet-500" }, vencida: { nome: "Vencidas", cor: "bg-overdue" },
+  creditada: { nome: "Creditadas", cor: "bg-ink/40" },
 };
 
 type Resumo = { n_docs: number; v_subtotal: number; v_iva: number; v_total: number; v_recebido: number; v_iva_recebido: number; v_em_falta: number };
@@ -113,7 +114,7 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
         <h2 className="font-display text-lg font-bold">Estado das facturas</h2>
         {estados.length ? (
           <ul className="divide-y divide-line text-sm">
-            {["paga", "parcial", "pendente", "vencida"].map((k) => {
+            {["paga", "parcial", "pendente", "vencida", "creditada"].map((k) => {
               const e = estados.find((x) => x.estado === k);
               if (!e) return null;
               return (

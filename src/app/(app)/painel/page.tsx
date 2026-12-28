@@ -11,13 +11,13 @@ export default async function Painel() {
 
   const [rasc, abertas, pags, pedidos] = await Promise.all([
     sb.from("documents").select("id", { count: "exact", head: true }).eq("company_id", company.id).eq("status", "rascunho"),
-    sb.from("documents").select("total, amount_paid, due_date").eq("company_id", company.id).eq("status", "emitido").in("type", TIPOS_COBRAVEIS),
+    sb.from("documents").select("total, amount_paid, credited, due_date").eq("company_id", company.id).eq("status", "emitido").in("type", TIPOS_COBRAVEIS),
     sb.from("payments").select("amount, documents(total, tax_total)").eq("company_id", company.id).gte("paid_at", inicioMes),
     sb.from("accountant_requests").select("id", { count: "exact", head: true }).eq("company_id", company.id).eq("status", role === "contabilista" ? "respondido" : "aberto"),
   ]);
 
-  const vencidas = (abertas.data ?? []).filter((d) => d.due_date && d.due_date < dia && Number(d.total) > Number(d.amount_paid));
-  const valorVencido = r2(vencidas.reduce((s, d) => s + Number(d.total) - Number(d.amount_paid), 0));
+  const vencidas = (abertas.data ?? []).filter((d) => d.due_date && d.due_date < dia && Number(d.total) - Number(d.amount_paid) - Number(d.credited ?? 0) > 0.005);
+  const valorVencido = r2(vencidas.reduce((s, d) => s + Number(d.total) - Number(d.amount_paid) - Number(d.credited ?? 0), 0));
   const ivaMes = r2((pags.data ?? []).reduce((s, p) => {
     const doc = p.documents as unknown as { total: number; tax_total: number } | null;
     return s + (doc && Number(doc.total) > 0 ? (Number(p.amount) * Number(doc.tax_total)) / Number(doc.total) : 0);

@@ -20,7 +20,7 @@ export default async function DocumentoPartilhado({ params }: { params: Promise<
       </main>
     );
   }
-  const falta = Number(d.document.total) - Number(d.document.amount_paid);
+  const falta = Math.max(Number(d.document.total) - Number(d.document.amount_paid) - Number(d.document.credited ?? 0), 0);
   return (
     <main className="grid min-h-screen place-items-center bg-lavender/60 p-6">
       <div className="w-full max-w-md space-y-5 rounded-3xl border border-line bg-white p-8 shadow-soft">
@@ -32,7 +32,7 @@ export default async function DocumentoPartilhado({ params }: { params: Promise<
         </div>
         <dl className="space-y-1 text-sm">
           <div className="flex justify-between"><dt className="text-ink/70">Total</dt><dd className="font-display text-xl font-extrabold">{kz(Number(d.document.total))}</dd></div>
-          {Number(d.document.amount_paid) > 0 && (
+          {(Number(d.document.amount_paid) > 0 || Number(d.document.credited ?? 0) > 0) && (
             <div className="flex justify-between"><dt className="text-ink/70">{falta <= 0 ? "Pago" : "Em falta"}</dt><dd>{falta <= 0 ? kz(Number(d.document.total)) : kz(falta)}</dd></div>
           )}
           {d.document.due_date && falta > 0 && <div className="flex justify-between"><dt className="text-ink/70">Vencimento</dt><dd>{dataPt(d.document.due_date)}</dd></div>}

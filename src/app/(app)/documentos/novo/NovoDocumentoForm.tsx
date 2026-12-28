@@ -1,30 +1,38 @@
 "use client";
 import { useState } from "react";
-import { criarDocumento } from "../actions";
+import Link from "next/link";
+import { criarDocumento, atualizarDocumento } from "../actions";
 import { SubmitButton } from "@/components/SubmitButton";
 import { Field } from "@/components/Field";
 import { LinhasEditor, linhasParaApi, type L, type Produto } from "@/components/LinhasEditor";
 import { TIPOS_NOVOS, TIPO_LABEL } from "@/lib/docs";
-import { input, btnPrimary, card } from "@/lib/ui";
+import { input, btnPrimary, btnGhost, card } from "@/lib/ui";
 
 type Cliente = { id: string; name: string; nif: string; final: boolean };
+export type Inicial = {
+  id: string; customer_id: string; issue_date: string; due_date: string | null; reference: string | null;
+  lines: Omit<L, "key">[];
+};
 const hoje = () => new Date().toISOString().slice(0, 10);
 
-export function NovoDocumentoForm({ tipoInicial, clientes, produtos }: { tipoInicial: string; clientes: Cliente[]; produtos: Produto[] }) {
+export function NovoDocumentoForm({
+  tipoInicial, clientes, produtos, inicial,
+}: { tipoInicial: string; clientes: Cliente[]; produtos: Produto[]; inicial?: Inicial }) {
   const [tipo, setTipo] = useState(TIPOS_NOVOS.includes(tipoInicial) ? tipoInicial : "proforma");
-  const [cliente, setCliente] = useState(clientes.find((c) => c.final)?.id ?? clientes[0]?.id ?? "");
-  const [data, setData] = useState(hoje());
-  const [venc, setVenc] = useState("");
-  const [ref, setRef] = useState("");
-  const [linhas, setLinhas] = useState<L[]>([]);
+  const [cliente, setCliente] = useState(inicial?.customer_id ?? clientes.find((c) => c.final)?.id ?? clientes[0]?.id ?? "");
+  const [data, setData] = useState(inicial?.issue_date ?? hoje());
+  const [venc, setVenc] = useState(inicial?.due_date ?? "");
+  const [ref, setRef] = useState(inicial?.reference ?? "");
+  const [linhas, setLinhas] = useState<L[]>(() => (inicial?.lines ?? []).map((l, i) => ({ ...l, key: i + 1 })));
   const [erro, setErro] = useState("");
 
   async function enviar() {
     setErro("");
-    const r = await criarDocumento({
+    const dados = {
       type: tipo, customer_id: cliente, issue_date: data, due_date: venc || null,
       reference: ref.trim() || null, lines: linhasParaApi(linhas),
-    });
+    };
+    const r = inicial ? await atualizarDocumento(inicial.id, dados) : await criarDocumento(dados);
     if (r?.erro) setErro(r.erro);
   }
 
@@ -51,7 +59,10 @@ export function NovoDocumentoForm({ tipoInicial, clientes, produtos }: { tipoIni
       <LinhasEditor produtos={produtos} linhas={linhas} setLinhas={setLinhas} />
 
       {erro && <p role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-overdue">{erro}</p>}
-      <SubmitButton className={btnPrimary} pendingText="A guardar rascunho…">Guardar rascunho</SubmitButton>
+      <div className="flex flex-wrap gap-3">
+        <SubmitButton className={btnPrimary} pendingText="A guardar…">{inicial ? "Guardar alterações" : "Guardar rascunho"}</SubmitButton>
+        {inicial && <Link href={`/documentos/${inicial.id}`} className={btnGhost}>Cancelar</Link>}
+      </div>
     </form>
   );
 }

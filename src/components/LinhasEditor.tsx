@@ -21,7 +21,7 @@ export const linhasParaApi = (ls: L[]) => ls.map((l) => ({
 export function LinhasEditor({
   produtos, linhas, setLinhas,
 }: { produtos: Produto[]; linhas: L[]; setLinhas: React.Dispatch<React.SetStateAction<L[]>> }) {
-  const seq = useRef(1);
+  const seq = useRef(1000);
   const adicionar = (p?: Produto) =>
     setLinhas((ls) => [...ls, {
       key: seq.current++, product_id: p?.id ?? null, description: p?.name ?? "", quantity: "1",
