@@ -4,6 +4,7 @@ import { getContext, kz } from "@/lib/company";
 import { SubmitButton } from "@/components/SubmitButton";
 import { ResetForm } from "@/components/ResetForm";
 import { Field } from "@/components/Field";
+import { qtd } from "@/lib/format";
 import { input, btnPrimary, btnGhost, card } from "@/lib/ui";
 
 const num = (v: FormDataEntryValue | null) => {
@@ -16,16 +17,21 @@ async function criarProduto(fd: FormData) {
   const { sb, company } = await getContext();
   const price = num(fd.get("price"));
   if (price === null || price < 0) redirect("/produtos?erro=Indique um preço válido.");
-  const { error } = await sb.from("products").insert({
+  const kind = String(fd.get("kind"));
+  const { data: novo, error } = await sb.from("products").insert({
     company_id: company.id,
     name: String(fd.get("name")).trim(),
-    kind: String(fd.get("kind")),
+    kind,
     code: String(fd.get("code")).trim() || null,
     price,
     cost: num(fd.get("cost")),
     tax_rate: num(fd.get("tax_rate")) ?? 14,
-  });
-  if (error) redirect(`/produtos?erro=${encodeURIComponent("Não foi possível guardar o produto.")}`);
+  }).select("id").single();
+  if (error || !novo) redirect(`/produtos?erro=${encodeURIComponent("Não foi possível guardar o produto.")}`);
+  if (kind === "produto" && fd.get("track") === "on") {
+    const r = await sb.rpc("enable_stock", { p_product_id: novo!.id, p_initial: num(fd.get("initial")) ?? 0, p_min: num(fd.get("min")) });
+    if (r.error) redirect(`/produtos?erro=${encodeURIComponent("Produto guardado, mas não foi possível activar o stock: " + r.error.message)}`);
+  }
   revalidatePath("/produtos");
 }
 
@@ -42,6 +48,9 @@ export default async function Produtos({ searchParams }: { searchParams: Promise
   const { erro } = await searchParams;
   const { data: itens } = await sb.from("products").select("*").eq("company_id", company.id).order("name");
   const podeEditar = role !== "contabilista";
+  const { data: saldos } = await sb.from("stock_balances").select("product_id, quantity").eq("company_id", company.id);
+  const stockDe = new Map<string, number>();
+  for (const b of saldos ?? []) stockDe.set(b.product_id, (stockDe.get(b.product_id) ?? 0) + Number(b.quantity));
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
@@ -65,6 +74,12 @@ export default async function Produtos({ searchParams }: { searchParams: Promise
           <Field label="Custo (Kz, opcional)"><input name="cost" inputMode="decimal" className={input} /></Field>
           <Field label="IVA (%)"><input name="tax_rate" inputMode="decimal" defaultValue="14" className={input} /></Field>
           <Field label="Código (opcional)"><input name="code" className={input} /></Field>
+          <fieldset className="grid gap-4 rounded-2xl border border-line p-4 md:col-span-3 md:grid-cols-3">
+            <legend className="px-2 text-sm font-medium">Stock (só para produtos)</legend>
+            <label className="flex items-center gap-2 text-sm md:col-span-3"><input type="checkbox" name="track" /> Controlar o stock deste produto</label>
+            <Field label="Stock inicial"><input name="initial" inputMode="decimal" className={input} placeholder="0" /></Field>
+            <Field label="Avisar quando chegar a"><input name="min" inputMode="decimal" className={input} placeholder="Ex.: 5" /></Field>
+          </fieldset>
           <div className="md:col-span-3"><SubmitButton className={btnPrimary} pendingText="A guardar…">Guardar</SubmitButton></div>
         </ResetForm>
       )}
@@ -78,6 +93,7 @@ export default async function Produtos({ searchParams }: { searchParams: Promise
                 <th className="px-4 py-3 text-right font-medium">Preço</th>
                 <th className="px-4 py-3 text-right font-medium">Com IVA</th>
                 <th className="px-4 py-3 text-right font-medium">Margem</th>
+                <th className="px-4 py-3 text-right font-medium">Stock</th>
                 <th className="px-6 py-3" />
               </tr>
             </thead>
@@ -94,6 +110,11 @@ export default async function Produtos({ searchParams }: { searchParams: Promise
                     <td className="px-4 py-4 text-right">{kz(price)}</td>
                     <td className="px-4 py-4 text-right">{kz(price * (1 + Number(p.tax_rate) / 100))} <span className="text-xs text-ink/50">({Number(p.tax_rate)}%)</span></td>
                     <td className="px-4 py-4 text-right">{margem === null ? "—" : `${margem.toFixed(0)}%`}</td>
+                    <td className="px-4 py-4 text-right">
+                      {p.track_stock
+                        ? <span className={p.min_stock != null && (stockDe.get(p.id) ?? 0) <= Number(p.min_stock) ? "font-semibold text-overdue" : ""}>{qtd(stockDe.get(p.id) ?? 0)}</span>
+                        : <span className="text-ink/40">—</span>}
+                    </td>
                     <td className="px-6 py-4 text-right">
                       {podeEditar && (
                         <form action={apagarProduto}>

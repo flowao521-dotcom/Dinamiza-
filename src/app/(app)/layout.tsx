@@ -13,6 +13,7 @@ const groups = [
     { href: "/avencas", label: "Avenças" },
     { href: "/clientes", label: "Clientes" },
     { href: "/produtos", label: "Produtos e serviços" },
+    { href: "/stock", label: "Stock e armazéns" },
   ]},
   { title: "Dinheiro", items: [
     { href: "/a-receber", label: "A receber" },

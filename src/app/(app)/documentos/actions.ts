@@ -15,7 +15,7 @@ export type LinhaDoc = {
 };
 export type NovoDoc = {
   type: string; customer_id: string; issue_date: string;
-  due_date: string | null; reference: string | null; lines: LinhaDoc[];
+  due_date: string | null; reference: string | null; lines: LinhaDoc[]; warehouse_id?: string | null;
 };
 
 const r2 = (n: number) => Math.round(n * 100) / 100;
@@ -42,7 +42,7 @@ export async function criarDocumento(d: NovoDoc): Promise<{ erro: string } | voi
   }
 
   const { data: doc, error } = await sb.from("documents").insert({
-    company_id: company.id, customer_id: d.customer_id, type: d.type,
+    company_id: company.id, customer_id: d.customer_id, type: d.type, warehouse_id: d.warehouse_id || null,
     issue_date: d.issue_date, due_date: d.due_date || null, reference: d.reference || null,
     subtotal: r2(subtotal), tax_total: r2(tax), total: r2(subtotal + tax),
   }).select("id").single();
@@ -127,20 +127,20 @@ export async function atualizarDocumento(id: string, d: NovoDoc): Promise<{ erro
   if ("erro" in v) return v;
   const { error } = await sb.rpc("update_draft", {
     p_document_id: id, p_type: d.type, p_customer_id: d.customer_id, p_issue_date: d.issue_date,
-    p_due_date: d.due_date, p_reference: d.reference, p_lines: v.lines,
+    p_due_date: d.due_date, p_reference: d.reference, p_lines: v.lines, p_warehouse_id: d.warehouse_id || null,
   });
   if (error) return { erro: error.message };
   redirect(`/documentos/${id}`);
 }
 
 export async function criarNotaCredito(
-  originalId: string, motivo: string, itens: { line_id: string; quantity: number }[]
+  originalId: string, motivo: string, itens: { line_id: string; quantity: number }[], repor = false
 ): Promise<{ erro: string } | void> {
   const { sb, role } = await getContext();
   if (role === "contabilista") return { erro: "O seu perfil só permite consultar." };
   if (motivo.trim().length < 3) return { erro: "Indique o motivo da nota de crédito." };
   if (!itens.length || itens.some((i) => !Number.isFinite(i.quantity) || i.quantity <= 0)) return { erro: "Verifique as quantidades." };
-  const { data, error } = await sb.rpc("create_credit_note", { p_original_id: originalId, p_reason: motivo, p_items: itens });
+  const { data, error } = await sb.rpc("create_credit_note", { p_original_id: originalId, p_reason: motivo, p_items: itens, p_restock: repor });
   if (error || !data) return { erro: error?.message ?? "Não foi possível criar a nota de crédito." };
   redirect(`/documentos/${(data as { id: string }).id}`);
 }

@@ -5,7 +5,7 @@ import { TIPO_LABEL } from "@/lib/docs";
 import { NotaCreditoForm } from "./NotaCreditoForm";
 import { card } from "@/lib/ui";
 
-type Linha = { id: string; position: number; description: string; quantity: number; unit_price: number; discount_pct: number; tax_rate: number };
+type Linha = { id: string; product_id: string | null; position: number; description: string; quantity: number; unit_price: number; discount_pct: number; tax_rate: number };
 
 export default async function NovaNotaCredito({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -31,6 +31,9 @@ export default async function NovaNotaCredito({ params }: { params: Promise<{ id
     };
   });
   const tudoCreditado = dados.every((l) => l.resta <= 0);
+  const ids = linhas.map((l) => l.product_id).filter((x): x is string => !!x);
+  const { data: ctrl } = ids.length ? await sb.from("products").select("id").in("id", ids).eq("track_stock", true) : { data: [] };
+  const temStock = (ctrl ?? []).length > 0;
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -42,7 +45,7 @@ export default async function NovaNotaCredito({ params }: { params: Promise<{ id
       {tudoCreditado ? (
         <p className={`${card} text-sm`}>Esta factura já está totalmente creditada.</p>
       ) : (
-        <NotaCreditoForm originalId={o.id} numero={o.full_number} linhas={dados} />
+        <NotaCreditoForm originalId={o.id} numero={o.full_number} linhas={dados} temStock={temStock} />
       )}
     </div>
   );

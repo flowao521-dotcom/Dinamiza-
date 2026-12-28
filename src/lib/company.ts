@@ -6,10 +6,10 @@ import { supabaseServer } from "@/lib/supabase/server";
 export type Company = {
   id: string; name: string; nif: string; address: string | null; city: string | null;
   phone: string | null; email: string | null; logo_url: string | null;
-  bank_name: string | null; iban: string | null; footer_note: string | null; fiscal_configured: boolean;
+  bank_name: string | null; iban: string | null; footer_note: string | null; fiscal_configured: boolean; block_negative_stock: boolean;
 };
 
-const CAMPOS = "role, companies(id, name, nif, address, city, phone, email, logo_url, bank_name, iban, footer_note, fiscal_configured)";
+const CAMPOS = "role, companies(id, name, nif, address, city, phone, email, logo_url, bank_name, iban, footer_note, fiscal_configured, block_negative_stock)";
 
 // Devolve o utilizador e a empresa activa. Sem sessão -> /entrar; sem empresa -> /empresa/nova.
 export const getContext = cache(async () => {

@@ -25,6 +25,7 @@ async function guardar(fd: FormData) {
     name: g("name"), nif, address: g("address") || null, city: g("city") || null,
     phone: g("phone") || null, email: g("email") || null,
     bank_name: g("bank_name") || null, iban: g("iban") || null, footer_note: g("footer_note") || null,
+    block_negative_stock: fd.get("block_negative_stock") === "on",
     fiscal_configured: Boolean(nif && g("address") && g("city")),
   }).eq("id", company.id);
   if (error) volta("erro", "Não foi possível guardar as alterações.");
@@ -185,6 +186,15 @@ export default async function Configuracoes({ searchParams }: { searchParams: Pr
               <textarea name="footer_note" rows={3} defaultValue={company.footer_note ?? ""} className={input} placeholder="Ex.: Obrigado pela preferência." />
             </Field>
           </div>
+        </fieldset>
+
+        <fieldset disabled={!admin} className={`${card} space-y-2`}>
+          <legend className="sr-only">Stock</legend>
+          <h2 className="font-display text-lg font-bold">Stock</h2>
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" name="block_negative_stock" defaultChecked={company.block_negative_stock} className="mt-1" />
+            <span>Bloquear vendas sem stock suficiente. Se desligado, a venda faz-se na mesma e o stock fica negativo, com um aviso.</span>
+          </label>
         </fieldset>
 
         {admin && <SubmitButton className={btnPrimary} pendingText="A guardar…">Guardar alterações</SubmitButton>}

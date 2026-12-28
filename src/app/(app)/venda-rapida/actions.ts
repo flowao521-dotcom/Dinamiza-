@@ -6,7 +6,7 @@ import { METODOS } from "@/lib/docs";
 export type VendaItem = { product_id: string; quantity: number };
 
 export async function finalizarVenda(d: {
-  customer_id: string; method: string; items: VendaItem[];
+  customer_id: string; method: string; items: VendaItem[]; warehouse_id?: string | null;
 }): Promise<{ erro: string } | void> {
   const { sb, company, role } = await getContext();
   if (role === "contabilista") return { erro: "O seu perfil só permite consultar." };
@@ -16,7 +16,7 @@ export async function finalizarVenda(d: {
     return { erro: "Verifique as quantidades." };
 
   const { data, error } = await sb.rpc("pos_sale", {
-    p_company_id: company.id, p_customer_id: d.customer_id, p_method: d.method, p_items: d.items,
+    p_company_id: company.id, p_customer_id: d.customer_id, p_method: d.method, p_items: d.items, p_warehouse_id: d.warehouse_id || null,
   });
   if (error || !data) return { erro: error?.message ?? "Não foi possível concluir a venda." };
   redirect(`/documentos/${(data as { id: string }).id}`);

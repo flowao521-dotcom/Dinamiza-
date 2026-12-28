@@ -14,9 +14,10 @@ const n = (v: string) => { const x = parseFloat(v.replace(",", ".")); return Num
 const r2 = (x: number) => Math.round(x * 100) / 100;
 const MOTIVOS = ["Devolução de mercadoria", "Erro de facturação", "Desconto concedido", "Serviço não prestado", "Anulação da venda"];
 
-export function NotaCreditoForm({ originalId, numero, linhas }: { originalId: string; numero: string; linhas: Linha[] }) {
+export function NotaCreditoForm({ originalId, numero, linhas, temStock }: { originalId: string; numero: string; linhas: Linha[]; temStock: boolean }) {
   const [motivo, setMotivo] = useState("");
   const [qtd, setQtd] = useState<Record<string, string>>(() => Object.fromEntries(linhas.map((l) => [l.id, String(l.resta)])));
+  const [repor, setRepor] = useState(true);
   const [erro, setErro] = useState("");
 
   let sub = 0, iva = 0;
@@ -31,7 +32,7 @@ export function NotaCreditoForm({ originalId, numero, linhas }: { originalId: st
     const itens = linhas.map((l) => ({ line_id: l.id, quantity: n(qtd[l.id] ?? "0") })).filter((i) => i.quantity > 0);
     if (!itens.length) { setErro("Indique a quantidade a creditar em pelo menos uma linha."); return; }
     if (linhas.some((l) => n(qtd[l.id] ?? "0") > l.resta)) { setErro("Não pode creditar mais do que o que ainda resta numa linha."); return; }
-    const r = await criarNotaCredito(originalId, motivo, itens);
+    const r = await criarNotaCredito(originalId, motivo, itens, temStock && repor);
     if (r?.erro) setErro(r.erro);
   }
 
@@ -42,6 +43,12 @@ export function NotaCreditoForm({ originalId, numero, linhas }: { originalId: st
           <input value={motivo} onChange={(e) => setMotivo(e.target.value)} list="motivos" required className={input} placeholder="Ex.: Devolução de mercadoria" />
           <datalist id="motivos">{MOTIVOS.map((m) => <option key={m} value={m} />)}</datalist>
         </Field>
+        {temStock && (
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" checked={repor} onChange={(e) => setRepor(e.target.checked)} className="mt-1" />
+            <span>Devolver ao stock as quantidades creditadas. Desmarque se a mercadoria não voltou (por exemplo, um desconto).</span>
+          </label>
+        )}
         <p className="text-sm text-ink/70">O motivo aparece na nota de crédito e fica registado. Documento de origem: <strong>{numero}</strong>.</p>
       </section>
 

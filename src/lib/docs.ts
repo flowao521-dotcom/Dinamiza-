@@ -31,3 +31,8 @@ export const ESTADO_PEDIDO: Record<string, { nome: string; cls: string }> = {
 // O que falta receber: total menos o pago e menos o creditado por notas de crédito.
 export const calcFalta = (total: number, pago: number, creditado: number) =>
   Math.max(Math.round((total - pago - creditado) * 100) / 100, 0);
+
+export const MOVIMENTO_LABEL: Record<string, string> = {
+  entrada: "Entrada", saida: "Saída", ajuste: "Contagem", venda: "Venda", devolucao: "Devolução",
+  transferencia_saida: "Transferência (saída)", transferencia_entrada: "Transferência (entrada)",
+};

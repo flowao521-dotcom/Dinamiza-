@@ -41,6 +41,14 @@ export async function GET(req: Request) {
       if (rows.length < 1000) break;
     }
     corpo = csv(["Número", "Tipo", "Data", "Vencimento", "Cliente", "NIF", "Subtotal", "IVA", "Total", "Pago"], linhas);
+  } else if (tipo === "stock") {
+    type B = { quantity: number; products: { name: string; code: string | null; cost: number | null; min_stock: number | null } | null; warehouses: { name: string } | null };
+    const { data } = await sb.from("stock_balances").select("quantity, products(name, code, cost, min_stock), warehouses(name)").eq("company_id", company.id);
+    corpo = csv(["Produto", "Código", "Armazém", "Quantidade", "Custo unitário", "Valor em stock", "Stock mínimo"],
+      ((data ?? []) as unknown as B[]).map((b) => {
+        const q = Number(b.quantity), c = b.products?.cost != null ? Number(b.products.cost) : null;
+        return [b.products?.name, b.products?.code ?? "", b.warehouses?.name, q, c ?? "", c != null ? Math.round(q * c * 100) / 100 : "", b.products?.min_stock != null ? Number(b.products.min_stock) : ""];
+      }));
   } else {
     return new Response("Tipo de relatório inválido.", { status: 400 });
   }
